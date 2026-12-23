@@ -1,0 +1,277 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.12/schema.json",
+  "plugins": [
+    {
+      "path": "./plugins/identifiers.grit",
+      "resolutionKind": "config"
+    },
+    {
+      "path": "./plugins/classes.grit",
+      "resolutionKind": "config"
+    },
+    {
+      "path": "./plugins/conversions.grit",
+      "resolutionKind": "config"
+    },
+    {
+      "path": "./plugins/control-flow.grit",
+      "resolutionKind": "config"
+    },
+    {
+      "path": "./plugins/functions.grit",
+      "resolutionKind": "config"
+    },
+    {
+      "path": "./plugins/modules.grit",
+      "resolutionKind": "config"
+    },
+    {
+      "path": "./plugins/types.grit",
+      "resolutionKind": "config"
+    },
+    {
+      "path": "./plugins/generics.grit",
+      "resolutionKind": "config"
+    },
+    {
+      "path": "./plugins/documentation.grit",
+      "resolutionKind": "config",
+      "includes": ["**/*.{ts,tsx,mts,cts}"]
+    }
+  ],
+  "formatter": {
+    "enabled": true,
+    "indentStyle": "space",
+    "indentWidth": 2
+  },
+  "javascript": {
+    "formatter": {
+      "quoteStyle": "double",
+      "semicolons": "always",
+      "trailingCommas": "all",
+      "jsxQuoteStyle": "double",
+      "quoteProperties": "preserve"
+    }
+  },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "none",
+      "complexity": {
+        "noExtraBooleanCast": "error",
+        "noImplicitCoercions": {
+          "level": "error",
+          "options": {
+            "allowDoubleNegation": true
+          }
+        },
+        "noStaticOnlyClass": "error",
+        "noUselessConstructor": "error",
+        "useArrowFunction": "error"
+      },
+      "correctness": {
+        "noInvalidUseBeforeDeclaration": "error",
+        "useIsNan": "error",
+        "useSingleJsDocAsterisk": "warn"
+      },
+      "nursery": {
+        "noMisusedSpread": "error",
+        "noMutableExports": "error",
+        "noNewArray": "error",
+        "noUnsafePlusOperands": "warn",
+        "noUnsafeTypeAssertion": "warn",
+        "useConsistentFunctionStyle": {
+          "level": "warn",
+          "options": {
+            "style": "declaration"
+          }
+        },
+        "noInvalidThis": "warn"
+      },
+      "style": {
+        "noCommonJs": "error",
+        "noDefaultExport": "error",
+        "noInferrableTypes": "warn",
+        "noNamespace": "error",
+        "noNonNullAssertion": "warn",
+        "noRestrictedTypes": {
+          "level": "error",
+          "options": {
+            "types": {
+              "String": {
+                "message": "Use the primitive `string` type instead.",
+                "use": "string"
+              },
+              "Boolean": {
+                "message": "Use the primitive `boolean` type instead.",
+                "use": "boolean"
+              },
+              "Number": {
+                "message": "Use the primitive `number` type instead.",
+                "use": "number"
+              },
+              "Object": {
+                "message": "Use `object` or a more specific type instead."
+              }
+            }
+          }
+        },
+        "useArrayLiterals": "error",
+        "useConsistentTypeDefinitions": {
+          "level": "error",
+          "options": {
+            "style": "interface"
+          }
+        },
+        "useConst": "error",
+        "useDefaultSwitchClause": "error",
+        "useFilenamingConvention": {
+          "level": "warn",
+          "options": {
+            "filenameCases": ["snake_case"],
+            "requireAscii": true
+          }
+        },
+        "useNamingConvention": {
+          "level": "error",
+          "options": {
+            "strictCase": true,
+            "requireAscii": true,
+            "conventions": [
+              {
+                "selector": {
+                  "kind": "any"
+                },
+                "match": "([a-zA-Z$](?:[a-zA-Z0-9_$]*[a-zA-Z0-9$])?)"
+              },
+              {
+                "selector": {
+                  "kind": "classMethod"
+                },
+                "match": "test[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+|(.+)",
+                "formats": ["camelCase"]
+              },
+              {
+                "selector": {
+                  "kind": "objectLiteralMethod"
+                },
+                "match": "test[A-Za-z0-9]+(?:_[A-Za-z0-9]+)+|(.+)",
+                "formats": ["camelCase"]
+              },
+              {
+                "selector": {
+                  "kind": "enumMember"
+                },
+                "formats": ["CONSTANT_CASE"]
+              },
+              {
+                "selector": {
+                  "kind": "typeLike"
+                },
+                "formats": ["PascalCase"]
+              },
+              {
+                "selector": {
+                  "kind": "functionParameter"
+                },
+                "formats": ["camelCase"]
+              },
+              {
+                "selector": {
+                  "kind": "importNamespace"
+                },
+                "match": "THREE|\\$|(.+)",
+                "formats": ["camelCase"]
+              },
+              {
+                "selector": {
+                  "kind": "exportNamespace"
+                },
+                "formats": ["camelCase"]
+              },
+              {
+                "selector": {
+                  "kind": "function"
+                },
+                "formats": ["camelCase", "PascalCase"]
+              },
+              {
+                "selector": {
+                  "kind": "const",
+                  "scope": "global"
+                },
+                "formats": ["camelCase", "PascalCase", "CONSTANT_CASE"]
+              },
+              {
+                "selector": {
+                  "kind": "const"
+                },
+                "formats": ["camelCase", "CONSTANT_CASE", "PascalCase"]
+              },
+              {
+                "selector": {
+                  "kind": "variable"
+                },
+                "formats": ["camelCase"]
+              },
+              {
+                "selector": {
+                  "kind": "classProperty",
+                  "modifiers": ["static", "readonly"]
+                },
+                "formats": ["camelCase", "CONSTANT_CASE"]
+              },
+              {
+                "selector": {
+                  "kind": "classProperty",
+                  "modifiers": ["readonly"]
+                },
+                "formats": ["camelCase", "PascalCase", "CONSTANT_CASE"]
+              },
+              {
+                "selector": {
+                  "kind": "classMember"
+                },
+                "formats": ["camelCase"]
+              },
+              {
+                "selector": {
+                  "kind": "typeMember"
+                },
+                "formats": ["camelCase"]
+              },
+              {
+                "selector": {
+                  "kind": "objectLiteralMember"
+                },
+                "formats": ["camelCase"]
+              }
+            ]
+          }
+        },
+        "useReadonlyClassProperties": {
+          "level": "error",
+          "options": {
+            "checkAllProperties": true
+          }
+        }
+      },
+      "suspicious": {
+        "noConstEnum": "error",
+        "noDebugger": "error",
+        "noDoubleEquals": {
+          "level": "error",
+          "options": {
+            "ignoreNull": true
+          }
+        },
+        "noExplicitAny": "warn",
+        "noFallthroughSwitchClause": "error",
+        "noImplicitAnyLet": "error",
+        "noTsIgnore": "error",
+        "noVar": "error",
+        "useGuardForIn": "error"
+      }
+    }
+  }
+}

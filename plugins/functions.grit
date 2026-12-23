@@ -1,0 +1,31 @@
+language js
+
+or {
+  JsCallExpression(callee=JsStaticMemberExpression(member=r"addEventListener|addListener|on|once"), arguments=JsCallArguments(args=some JsCallExpression(callee=JsStaticMemberExpression(member=r"bind")))) as $event where {
+    register_diagnostic(span=$event, message="Do not bind while registering an event handler. Keep a stable reference.")
+  },
+  JsPropertyClassMember(name=$name, value=JsInitializerClause(expression=JsArrowFunctionExpression())) as $field where {
+    $field <: within JsClassDeclaration() as $class,
+    $class <: not contains JsCallExpression(callee=JsStaticMemberExpression(member=r"addEventListener|removeEventListener|on|off|addListener|removeListener"), arguments=JsCallArguments(args=some JsStaticMemberExpression(object=JsThisExpression(), member=$name))),
+    register_diagnostic(span=$name, message="Prefer a method unless a stable bound handler or template needs this arrow property.", severity="warn")
+  },
+  JsVariableDeclarator(initializer=JsInitializerClause(expression=JsStaticMemberExpression(object=JsThisExpression(), member=$method))) as $binding where {
+    $binding <: within JsClassDeclaration() as $owner,
+    $owner <: contains JsMethodClassMember(name=$method),
+    register_diagnostic(span=$binding, message="Wrap the instance method in an arrow to preserve this.", severity="warn")
+  },
+  JsArrowFunctionExpression(return_type_annotation=TsReturnTypeAnnotation(ty=TsVoidType()), body=not JsFunctionBody()) as $arrow where {
+    register_diagnostic(span=$arrow, message="Use a block body for an arrow returning void.", severity="warn")
+  },
+  JsCallArguments(args=some JsStaticMemberExpression(object=JsThisExpression(), member=$ref) as $argument) where {
+    $argument <: within JsClassDeclaration() as $context,
+    $context <: contains JsMethodClassMember(name=$ref),
+    register_diagnostic(span=$argument, message="Pass an arrow that calls the instance method to preserve this.", severity="warn")
+  },
+  or {
+    JsFunctionDeclaration(return_type_annotation=TsReturnTypeAnnotation(ty=TsReferenceType(name=r"(?:Class|Method|Property|Parameter)Decorator"))),
+    JsVariableDeclarator(variable_annotation=TsTypeAnnotation(ty=TsReferenceType(name=r"(?:Class|Method|Property|Parameter)Decorator")))
+  } as $definition where {
+    register_diagnostic(span=$definition, message="Use framework decorators instead of defining a new decorator.", severity="warn")
+  }
+}

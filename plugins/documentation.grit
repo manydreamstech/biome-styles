@@ -1,0 +1,48 @@
+language js
+
+// Leading trivia outside $program is not visible to Biome's GritQL engine.
+// Check line-one declarations and later exports in modules with no visible JSDoc.
+or {
+  JsExport(export_clause=or {
+    JsVariableDeclarationClause(),
+    JsFunctionDeclaration(),
+    JsClassDeclaration(),
+    TsTypeAliasDeclaration(),
+    TsInterfaceDeclaration(),
+    TsEnumDeclaration()
+  } as $declaration) as $item where {
+    $item <: not contains JsDecorator(),
+    or {
+      $declaration <: contains or {
+        JsIdentifierBinding(),
+        TsIdentifierBinding()
+      } as $id where { $id <: range(start_line=1, end_line=1) },
+      and {
+        $program <: not JsModule(items=[$item, ...]),
+        $program <: not r"(?s).*/\*\*.*"
+      }
+    },
+    register_diagnostic(span=$declaration, message="Document the exported API with JSDoc unless it is only for tooling.", severity="warn")
+  },
+  or {
+    JsClassDeclaration(),
+    JsMethodClassMember(),
+    JsPropertyClassMember(),
+    JsExport()
+  } as $decorated where {
+    $decorated <: contains JsDecorator() as $decorator,
+    $decorated <: r"(?s)@[^\n]*\n\s*(?:\n|/\*\*).*",
+    register_diagnostic(span=$decorator, message="Place JSDoc before the decorator and keep the decorator adjacent to its declaration.", severity="warn")
+  },
+  or {
+    JsImport(),
+    JsExport(),
+    JsVariableStatement(),
+    JsClassDeclaration(),
+    JsFunctionDeclaration()
+  } as $first where {
+    $program <: JsModule(items=[$first, ...]),
+    $program <: r"(?s).*\n[ \t]*/\*\*(?:[^*]|\*[^/])*@(?:override\b|implements\b|enum\b|private\b|public\b|protected\b|(?:param|returns?)\s*\{).*",
+    register_diagnostic(span=$first, message="Remove @override and redundant TypeScript tags or types from this module's JSDoc.", severity="warn")
+  }
+}

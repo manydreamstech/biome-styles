@@ -1,0 +1,62 @@
+language js
+
+or {
+  TsTypeAssertionExpression() as $assertion where {
+    register_diagnostic(span=$assertion, message="Use as syntax instead of angle brackets for assertions.")
+  },
+  TsAsExpression(expression=JsObjectExpression(), ty=not r"const") as $object where {
+    register_diagnostic(span=$object, message="Use an annotation or satisfies instead of asserting an object literal.")
+  },
+  TsReferenceType(name=r"Array|ReadonlyArray", type_arguments=r"<\s*[A-Za-z0-9.]+\s*>") as $simple where {
+    register_diagnostic(span=$simple, message="Use T[] or readonly T[] for simple element types.")
+  },
+  TsArrayType(element_type=not r"[A-Za-z0-9.]+") as $complex where {
+    register_diagnostic(span=$complex, message="Use Array<T> or ReadonlyArray<T> for complex element types.")
+  },
+  or {
+    TsTypeAliasDeclaration(ty=TsUnionType() as $union),
+    TsTypeAliasDeclaration(ty=TsParenthesizedType(ty=$union))
+  } where {
+    $union <: TsUnionType(types=some or {
+      TsNullLiteralType(),
+      TsUndefinedType()
+    }),
+    register_diagnostic(span=$union, message="Add null or undefined at the use site instead of in a type alias.")
+  },
+  or {
+    JsFormalParameter(type_annotation=$annotation),
+    JsPropertyClassMember(property_annotation=$annotation),
+    TsPropertySignatureTypeMember(type_annotation=$annotation)
+  } as $member where {
+    $annotation <: TsTypeAnnotation(ty=TsUnionType(types=some TsUndefinedType())),
+    register_diagnostic(span=$member, message="Prefer an optional field or parameter over an explicit undefined union.", severity="warn")
+  },
+  or {
+    JsVariableDeclarator(variable_annotation=TsTypeAnnotation(ty=$type), initializer=JsInitializerClause(expression=JsNewExpression(callee=$type))),
+    JsFormalParameter(type_annotation=TsTypeAnnotation(ty=$type), initializer=JsInitializerClause(expression=JsNewExpression(callee=$type))),
+    JsVariableDeclarator(variable_annotation=TsTypeAnnotation(ty=r"RegExp"), initializer=JsInitializerClause(expression=JsRegexLiteralExpression())),
+    JsFormalParameter(type_annotation=TsTypeAnnotation(ty=r"RegExp"), initializer=JsInitializerClause(expression=JsRegexLiteralExpression()))
+  } as $redundant where {
+    register_diagnostic(span=$redundant, message="Let TypeScript infer the type from this initializer.", severity="warn")
+  },
+  JsVariableDeclarator(variable_annotation=TsTypeAnnotation(ty=$primitive), initializer=JsInitializerClause(expression=$literal)) as $constant where {
+    $constant <: within JsVariableDeclaration() as $variables,
+    $variables <: r"(?s)const\b.*",
+    or {
+      and { $primitive <: r"string", $literal <: JsStringLiteralExpression() },
+      and { $primitive <: r"number", $literal <: JsNumberLiteralExpression() },
+      and { $primitive <: r"boolean", $literal <: JsBooleanLiteralExpression() }
+    },
+    register_diagnostic(span=$constant, message="Let TypeScript infer the type from this literal.", severity="warn")
+  },
+  TsInterfaceDeclaration(id=r"Pair", members=[
+    TsPropertySignatureTypeMember(name=r"first"),
+    TsPropertySignatureTypeMember(name=r"second")
+  ]) as $pair where {
+    register_diagnostic(span=$pair, message="Prefer a tuple or a pair of descriptive field names.", severity="warn")
+  },
+  TsObjectType(members=[$first, $second, ...]) where {
+    $first <: r"(?s).*;",
+    register_diagnostic(span=$first, message="The guide prefers commas in inline types. Biome formats these as semicolons.", severity="info")
+  }
+}

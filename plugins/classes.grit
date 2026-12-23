@@ -1,0 +1,55 @@
+language js
+
+or {
+  JsPrivateClassMemberName() as $name where {
+    register_diagnostic(span=$name, message="Use TypeScript private instead of a #private name.")
+  },
+  TsAccessibilityModifier() as $modifier where {
+    $modifier <: r"public",
+    $modifier <: not within TsPropertyParameter(),
+    register_diagnostic(span=$modifier, message="Omit the default public modifier.")
+  },
+  TsPropertyParameter(modifiers=contains TsAccessibilityModifier() as $access) as $parameter where {
+    $access <: r"public",
+    $parameter <: contains TsReadonlyModifier(),
+    register_diagnostic(span=$access, message="Omit public on a readonly parameter property.")
+  },
+  JsNewExpression(arguments=.) as $construction where {
+    register_diagnostic(span=$construction, message="Include parentheses in constructor calls.")
+  },
+  JsAssignmentExpression(left=JsStaticMemberAssignment(object=JsThisExpression(), member=$field), right=JsIdentifierExpression() as $value) as $assignment where {
+    $assignment <: within JsConstructorClassMember(parameters=contains JsFormalParameter(binding=$value)),
+    $field <: $value,
+    register_diagnostic(span=$assignment, message="Consider a constructor parameter property for this assignment.", severity="warn")
+  },
+  JsAssignmentExpression(left=JsStaticMemberAssignment(object=JsThisExpression()), right=or {
+    JsStringLiteralExpression(),
+    JsNumberLiteralExpression(),
+    JsBooleanLiteralExpression(),
+    JsNullLiteralExpression()
+  }) as $assignment where {
+    $assignment <: within JsConstructorClassMember(),
+    $assignment <: not within JsBlockStatement(),
+    register_diagnostic(span=$assignment, message="Consider initializing this field at its declaration.", severity="warn")
+  },
+  JsAssignmentExpression(left=JsStaticMemberAssignment(object=JsThisExpression())) as $write where {
+    $write <: within JsGetterClassMember(),
+    register_diagnostic(span=$write, message="Keep getters pure. Move this write out of the getter.")
+  },
+  or {
+    JsPreUpdateExpression(operand=JsStaticMemberAssignment(object=JsThisExpression())),
+    JsPostUpdateExpression(operand=JsStaticMemberAssignment(object=JsThisExpression()))
+  } as $update where {
+    $update <: within JsGetterClassMember(),
+    register_diagnostic(span=$update, message="Keep getters pure. Move this update out of the getter.")
+  },
+  JsGetterClassMember(name=$getter, body=JsFunctionBody(statements=[
+    JsReturnStatement(argument=JsStaticMemberExpression(object=JsThisExpression(), member=$hidden)),
+  ])) as $accessor where {
+    $accessor <: within JsClassDeclaration() as $owner,
+    $owner <: not contains JsSetterClassMember(name=$getter, body=not JsFunctionBody(statements=[
+      JsExpressionStatement(expression=JsAssignmentExpression(left=JsStaticMemberAssignment(object=JsThisExpression(), member=$hidden), right=JsIdentifierExpression())),
+    ])),
+    register_diagnostic(span=$getter, message="Consider a public field or readonly property instead of a pass-through accessor.", severity="warn")
+  }
+}

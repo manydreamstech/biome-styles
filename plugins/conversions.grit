@@ -1,0 +1,38 @@
+language js
+
+or {
+  JsNewExpression(callee=r"String|Boolean|Number") as $new where {
+    register_diagnostic(span=$new, message="Call the primitive conversion function without new.")
+  },
+  JsCallExpression(callee=r"Array", arguments=JsCallArguments(args=[
+    $arg
+  ])) as $array where {
+    register_diagnostic(span=$array, message="Use an array literal or Array.from instead of Array(length).")
+  },
+  JsCallExpression(callee=r"(?:Aggregate|Eval|Range|Reference|Syntax|Type|URI)?Error") as $error where {
+    register_diagnostic(span=$error, message="Instantiate exceptions with new Error() or the appropriate subclass.")
+  },
+  or {
+    JsCallExpression(callee=r"(?:Number\.)?parseFloat"),
+    JsCallExpression(callee=r"(?:Number\.)?parseInt", arguments=JsCallArguments(args=[
+      $input
+    ])),
+    JsCallExpression(callee=r"(?:Number\.)?parseInt", arguments=JsCallArguments(args=[
+      $input, r"10|0|undefined"
+    ]))
+  } as $parse where {
+    register_diagnostic(span=$parse, message="Parse decimal input with Number() and check for NaN.")
+  },
+  JsVariableDeclarator(id=JsIdentifierBinding() as $number, initializer=JsInitializerClause(expression=JsCallExpression(callee=r"Number", arguments=JsCallArguments(args=[
+    or {
+      JsIdentifierExpression(),
+      JsStaticMemberExpression(),
+      JsComputedMemberExpression()
+    },
+  ])))) where {
+    $program <: not contains JsCallExpression(callee=r"(?:Number\.)?is(?:NaN|Finite|Integer|SafeInteger)", arguments=JsCallArguments(args=[
+      $number
+    ])),
+    register_diagnostic(span=$number, message="Check for NaN unless this conversion is known to succeed.", severity="warn")
+  }
+}

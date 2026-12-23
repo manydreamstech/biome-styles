@@ -1,0 +1,73 @@
+language js
+
+or {
+  or {
+    JsIdentifierBinding(),
+    TsIdentifierBinding(),
+    JsLiteralMemberName(),
+    TsTypeParameterName()
+  } as $name where {
+    $name <: r"_.*|.*_",
+    register_diagnostic(span=$name, message="Remove the leading or trailing underscore. Omit unused destructuring slots.")
+  },
+  TsInterfaceDeclaration(id=$id) where {
+    $id <: r"I[A-Z].*|.+Interface",
+    register_diagnostic(span=$id, message="Name the interface for its purpose without an interface prefix or suffix.", severity="warn")
+  },
+  TsIndexSignatureParameter(binding=$key) where {
+    $key <: r"[a-zA-Z]|key",
+    register_diagnostic(span=$key, message="Give the index a descriptive name, such as userId.", severity="warn")
+  },
+  JsStringLiteralExpression() as $literal where {
+    $literal <: r"(?s).*[^\\](?:\\\\)*\\(?:u(?:[1-9a-cA-Ce-fE-F][0-9a-fA-F]{3}|0[1-9a-fA-F][0-9a-fA-F]{2}|00[a-fA-F][0-9a-fA-F])|x[a-fA-F][0-9a-fA-F]).*",
+    register_diagnostic(span=$literal, message="Prefer the actual Unicode character where printable.", severity="warn")
+  },
+  JsPropertyClassMember(modifiers=contains TsReadonlyModifier(), name=$alias, value=$initializer) where {
+    $alias <: r"[A-Z].*",
+    $alias <: not within JsPropertyClassMember(modifiers=contains JsStaticModifier()),
+    $initializer <: not JsInitializerClause(expression=or {
+      JsIdentifierExpression(name=$alias),
+      JsStaticMemberExpression(member=$alias)
+    }),
+    register_diagnostic(span=$alias, message="Use lowerCamelCase for instance properties unless preserving the name of an alias.")
+  },
+  JsIdentifierBinding() as $dollar where {
+    $dollar <: r".*\$.*",
+    $dollar <: not within or {
+      JsNamespaceImportSpecifier(),
+      JsDefaultImportSpecifier()
+    },
+    register_diagnostic(span=$dollar, message="Reserve $ for framework or observable naming conventions.", severity="warn")
+  },
+  JsFormalParameter(binding=JsIdentifierBinding() as $short) as $parameter where {
+    $short <: r"[a-zA-Z]",
+    $parameter <: within JsExport(export_clause=JsFunctionDeclaration(parameters=contains $parameter)),
+    register_diagnostic(span=$short, message="Use a descriptive name for an exported parameter.", severity="warn")
+  },
+  JsFunctionDeclaration(id=$functionName, body=$body) where {
+    $functionName <: r"[A-Z].*[a-z].*",
+    $body <: not contains or {
+      JsxTagExpression(),
+      JsCallExpression(callee=r"(?:React\.)?createElement")
+    },
+    $program <: not contains JsDecorator(expression=$functionName),
+    register_diagnostic(span=$functionName, message="Prefer lowerCamelCase for functions unless this is a component or decorator.", severity="warn")
+  },
+  JsVariableDeclarator(id=JsIdentifierBinding() as $binding, initializer=JsInitializerClause(expression=JsIdentifierExpression() as $source)) where {
+    $binding <: r"[a-z].*",
+    $source <: r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+",
+    register_diagnostic(span=$binding, message="Preserve the constant's naming style when introducing an alias.", severity="warn")
+  },
+  JsVariableDeclarator(id=JsIdentifierBinding() as $local, initializer=JsInitializerClause(expression=$value)) as $variable where {
+    $local <: r"[A-Z].*",
+    $variable <: within JsVariableDeclaration() as $variables,
+    $variables <: r"(?s)const\b.*",
+    $variable <: within JsFunctionBody(),
+    $value <: not or {
+      JsIdentifierExpression() as $original where { $original <: r"[A-Z].*" },
+      JsStaticMemberExpression(member=r"[A-Z].*"),
+      contains JsxTagExpression()
+    },
+    register_diagnostic(span=$local, message="Use lowerCamelCase for local constants except component names and aliases.")
+  }
+}

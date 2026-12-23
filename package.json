@@ -1,0 +1,33 @@
+{
+  "name": "@manydreamstech/biome-styles",
+  "version": "0.1.0",
+  "description": "杭州漫亦梦创科技有限公司的 TypeScript 编码规范",
+  "type": "module",
+  "exports": {
+    ".": "./biome.json",
+    "./plugins/*": "./plugins/*"
+  },
+  "files": [
+    "biome.json",
+    "plugins"
+  ],
+  "peerDependencies": {
+    "@biomejs/biome": "~2.6.12"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.6.12",
+    "@types/bun": "^1.5.0",
+    "typescript": "^7.1.2",
+    "zod": "^4.6.7"
+  },
+  "scripts": {
+    "test": "bun test",
+    "typecheck": "tsc",
+    "check": "biome check --write ."
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manydreamstech/biome-styles.git"
+  },
+  "packageManager": "bun@1.5.0"
+}
