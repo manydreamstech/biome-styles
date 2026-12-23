@@ -1,6 +1,6 @@
 {
   "name": "@nonlinearthink/biome-styles",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Shared Biome configuration and GritQL plugins for TypeScript projects.",
   "type": "module",
   "exports": {
@@ -12,14 +12,14 @@
     "plugins"
   ],
   "peerDependencies": {
-    "@biomejs/biome": ">=2.6.11"
+    "@biomejs/biome": "~2.6.12"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.11",
-    "@types/node": "^24.19.5",
+    "@biomejs/biome": "2.6.12",
+    "@types/bun": "^1.5.0",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2",
-    "zod": "^4.6.7",
-    "typescript": "^6.0.3"
+    "zod": "^4.6.7"
   },
   "scripts": {
     "test": "bun run test:unit",
