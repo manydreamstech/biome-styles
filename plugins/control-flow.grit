@@ -1,0 +1,52 @@
+language js
+
+or {
+  JsIfStatement(consequent=not JsBlockStatement()) as $condition where {
+    $condition <: r"(?s).*\n.*",
+    register_diagnostic(span=$condition, message="Use braces for a multiline if statement.")
+  },
+  JsElseClause(alternate=not or {
+    JsBlockStatement(),
+    JsIfStatement()
+  }) as $otherwise where {
+    $otherwise <: within JsIfStatement() as $conditional,
+    $conditional <: r"(?s).*\n.*",
+    register_diagnostic(span=$otherwise, message="Use braces for a multiline else branch.")
+  },
+  or {
+    JsForStatement(body=not JsBlockStatement()),
+    JsForInStatement(body=not JsBlockStatement()),
+    JsForOfStatement(body=not JsBlockStatement()),
+    JsWhileStatement(body=not JsBlockStatement()),
+    JsDoWhileStatement(body=not JsBlockStatement())
+  } as $loop where {
+    register_diagnostic(span=$loop, message="Use braces around the loop body.")
+  },
+  JsForInStatement(expression=JsArrayExpression()) as $iteration where {
+    register_diagnostic(span=$iteration, message="Use for...of or an index loop for an array.")
+  },
+  JsCallExpression(callee=or {
+    JsStaticMemberExpression(member=r"forEach"),
+    JsComputedMemberExpression(member=JsStringLiteralExpression() as $key) where {
+      $key <: r".forEach."
+    }
+  }) as $each where {
+    register_diagnostic(span=$each, message="Use for...of instead of forEach on arrays, sets and maps.")
+  },
+  JsSpread(argument=or {
+    JsNumberLiteralExpression(),
+    JsBooleanLiteralExpression(),
+    JsNullLiteralExpression(),
+    JsBigintLiteralExpression(),
+    JsIdentifierExpression() as $id where { $id <: r"undefined" }
+  }) as $spread where {
+    register_diagnostic(span=$spread, message="Do not spread a primitive value.")
+  },
+  JsObjectExpression(members=some JsSpread(argument=JsStringLiteralExpression() as $string)) where {
+    register_diagnostic(span=$string, message="Do not spread a string into an object.")
+  },
+  JsForInStatement(expression=JsIdentifierExpression() as $array) where {
+    $program <: contains JsVariableDeclarator(id=$array, initializer=JsInitializerClause(expression=JsArrayExpression())),
+    register_diagnostic(span=$array, message="Use for...of or an index loop for an array.", severity="warn")
+  }
+}

@@ -1,0 +1,26 @@
+language js
+
+or {
+  TsTypeParameter(name=$name) as $parameter where {
+    $parameter <: within or {
+      JsFunctionDeclaration(type_parameters=contains $parameter, parameters=$args, return_type_annotation=$result),
+      TsDeclareFunctionDeclaration(type_parameters=contains $parameter, parameters=$args, return_type_annotation=$result),
+      JsArrowFunctionExpression(type_parameters=contains $parameter, parameters=$args, return_type_annotation=$result),
+      JsMethodClassMember(type_parameters=contains $parameter, parameters=$args, return_type_annotation=$result),
+      TsMethodSignatureTypeMember(type_parameters=contains $parameter, parameters=$args, return_type_annotation=$result),
+      TsFunctionType(type_parameters=contains $parameter, parameters=$args, return_type=$result)
+    },
+    $result <: contains TsReferenceType(name=$name),
+    $args <: not contains TsReferenceType(name=$name),
+    register_diagnostic(span=$name, message="Avoid a type parameter used only in the return type.", severity="warn")
+  },
+  or {
+    JsFunctionDeclaration(id=$id, type_parameters=contains TsTypeParameter(name=$type), parameters=$params, return_type_annotation=$returns),
+    TsDeclareFunctionDeclaration(id=$id, type_parameters=contains TsTypeParameter(name=$type), parameters=$params, return_type_annotation=$returns)
+  } where {
+    $returns <: contains TsReferenceType(name=$type),
+    $params <: not contains TsReferenceType(name=$type),
+    $program <: contains JsCallExpression(callee=JsIdentifierExpression(name=$id), type_arguments=.) as $call,
+    register_diagnostic(span=$call, message="Specify the type argument when calling a return-only generic.", severity="warn")
+  }
+}

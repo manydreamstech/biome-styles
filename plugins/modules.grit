@@ -1,0 +1,58 @@
+language js
+
+or {
+  TsImportEqualsDeclaration() as $require where {
+    register_diagnostic(span=$require, message="Use an ES module import instead of import =.")
+  },
+  or {
+    JsImportNamedClause(),
+    JsImportDefaultClause(),
+    JsImportNamespaceClause(),
+    JsExportNamedFromClause(),
+    JsExportFromClause()
+  } as $clause where {
+    $clause <: r"(?s)type\b.*",
+    $clause <: not r"(?s)type\s*(?:from\b|,).*",
+    register_diagnostic(span=$clause, message="Use a regular import or re-export without the type modifier.")
+  },
+  or {
+    JsShorthandNamedImportSpecifier(),
+    JsNamedImportSpecifier(),
+    JsExportNamedFromSpecifier()
+  } as $specifier where {
+    $specifier <: r"(?s)type\s+.+",
+    $specifier <: not r"(?s)type\s+as\s+.*",
+    register_diagnostic(span=$specifier, message="Omit the inline type modifier on imports and re-exports.")
+  },
+  or {
+    JsImportDefaultClause(source=$source),
+    JsImportCombinedClause(source=$source)
+  } as $local where {
+    $source <: r".\.\.?/.*",
+    $source <: not r".*\.(?:json|css|svg|png|jpg|webp|gif).",
+    register_diagnostic(span=$local, message="Prefer a named or namespace import for local modules.", severity="warn")
+  },
+  JsNamespaceImportSpecifier(local_name=$namespace) where {
+    $program <: contains or {
+      JsCallArguments(args=some JsIdentifierExpression(name=$namespace)),
+      JsInitializerClause(expression=JsIdentifierExpression(name=$namespace)),
+      JsReturnStatement(argument=JsIdentifierExpression(name=$namespace))
+    },
+    register_diagnostic(span=$namespace, message="Access members of the imported namespace directly instead of passing the module around.", severity="warn")
+  },
+  JsComputedMemberExpression(object=JsIdentifierExpression() as $obj, member=JsStringLiteralExpression() as $quoted) where {
+    $quoted <: r".([a-zA-Z_$][a-zA-Z0-9_$]*)."($key),
+    $program <: contains JsStaticMemberExpression(object=$obj, member=$key),
+    register_diagnostic(span=$quoted, message="Avoid mixing quoted and dotted access to the same property in web code.", severity="warn")
+  },
+  JsModuleSource() as $path where {
+    $path <: r".(?:\.\./){3,}.*",
+    register_diagnostic(span=$path, message="Consider a shorter path for this deep relative import.", severity="warn")
+  },
+  TsExportAssignmentClause() as $assignment where {
+    register_diagnostic(span=$assignment, message="Use named ES module exports instead of export =.")
+  },
+  JsExportNamedFromSpecifier(source_name=r"default", export_as=.) as $default where {
+    register_diagnostic(span=$default, message="Give the re-export a name instead of forwarding the default export.")
+  }
+}
