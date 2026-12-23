@@ -10,20 +10,9 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { z } from "zod";
 
 const root = join(import.meta.dirname, "..");
 const biome = join(root, "node_modules", ".bin", "biome");
-const reportSchema = z.object({
-  diagnostics: z.array(
-    z.object({
-      severity: z.string(),
-      category: z.string(),
-      message: z.string(),
-      location: z.object({ start: z.object({ line: z.number() }) }),
-    }),
-  ),
-});
 
 // Load the package by name from an isolated consumer, including its plugins.
 const consumer = mkdtempSync(join(tmpdir(), "biome-consumer-"));
@@ -44,6 +33,32 @@ afterAll(() => {
   rmSync(consumer, { recursive: true, force: true });
 });
 
+function assertObject(
+  value: unknown,
+): asserts value is Record<string, unknown> {
+  assert.ok(
+    typeof value === "object" && value !== null && !Array.isArray(value),
+  );
+}
+
+function parseDiagnostics(output: string) {
+  const report: unknown = JSON.parse(output);
+  assertObject(report);
+  assert.ok(Array.isArray(report.diagnostics));
+  return report.diagnostics.map((diagnostic: unknown) => {
+    assertObject(diagnostic);
+    const { severity, category, message, location } = diagnostic;
+    assert.ok(typeof severity === "string");
+    assert.ok(typeof category === "string");
+    assert.ok(typeof message === "string");
+    assertObject(location);
+    assertObject(location.start);
+    const { line } = location.start;
+    assert.ok(typeof line === "number" && Number.isFinite(line));
+    return { severity, category, message, location: { start: { line } } };
+  });
+}
+
 function lint(source: string, name = "fixture.ts") {
   const directory = mkdtempSync(join(consumer, "biome-styles-"));
   try {
@@ -61,7 +76,7 @@ function lint(source: string, name = "fixture.ts") {
     );
     assert.ifError(result.error);
     assert.ok(result.stdout, result.stderr);
-    const { diagnostics } = reportSchema.parse(JSON.parse(result.stdout));
+    const diagnostics = parseDiagnostics(result.stdout);
     assert.equal(
       result.status,
       diagnostics.some((d) => d.severity === "error") ? 1 : 0,
@@ -98,10 +113,12 @@ function checkLines(cases: Array<[string, string]>) {
 }
 
 test("the shared rules opt in from none, even through extends", () => {
-  const config = z.object({
-    linter: z.object({ rules: z.object({ preset: z.literal("none") }) }),
+  const config: unknown = JSON.parse(
+    readFileSync(join(root, "biome.json"), "utf8"),
+  );
+  assert.partialDeepStrictEqual(config, {
+    linter: { rules: { preset: "none" } },
   });
-  config.parse(JSON.parse(readFileSync(join(root, "biome.json"), "utf8")));
   // Both of these trigger unrelated recommended rules.
   assert.deepEqual(lint("const unused = 1;\nif (true) {}\n"), []);
 });
